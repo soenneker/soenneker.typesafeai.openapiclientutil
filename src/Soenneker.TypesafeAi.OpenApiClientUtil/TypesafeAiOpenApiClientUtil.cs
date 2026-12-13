@@ -21,13 +21,14 @@ public sealed class TypesafeAiOpenApiClientUtil : ITypesafeAiOpenApiClientUtil
 
     public TypesafeAiOpenApiClientUtil(ITypesafeAiOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<TypesafeAiOpenApiClient>(async token =>
+        _client = new AsyncSingleton<TypesafeAiOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((ITypesafeAiOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetValueStrict<string>("TypesafeAi:ApiKey");
-            string authHeaderName = configuration["TypesafeAi:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = configuration["TypesafeAi:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("TypesafeAi:ApiKey");
+            string authHeaderName = config["TypesafeAi:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["TypesafeAi:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
