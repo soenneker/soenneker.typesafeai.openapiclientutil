@@ -28,8 +28,8 @@ public sealed class TypesafeAiOpenApiClientUtil : ITypesafeAiOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("TypesafeAi:ApiKey");
             string authHeaderName = config["TypesafeAi:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = config["TypesafeAi:AuthHeaderValueTemplate"] ?? "Bearer {token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["TypesafeAi:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? "Bearer " + apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient);
